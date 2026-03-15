@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduStream Pro | Master Admin</title>
+    <style>
+        :root {
+            --primary: #2c3e50; --secondary: #3498db; --success: #27ae60;
+            --danger: #e74c3c; --light: #f4f7f6; --dark: #1a252f; --admin: #8e44ad;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: var(--light); color: #333; }
+        
+        /* Navigation */
+        nav { background: white; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 24px; font-weight: 800; color: var(--primary); cursor: pointer; }
+        .nav-links button { background: none; border: none; padding: 10px 15px; cursor: pointer; font-weight: 600; color: var(--primary); }
+        .btn-cta { background: var(--secondary) !important; color: white !important; border-radius: 5px; }
+        
+        /* Layout */
+        .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; position: relative; }
+        .hero { background: linear-gradient(135deg, var(--primary), var(--dark)); color: white; padding: 60px 20px; text-align: center; }
+        
+        /* UI Elements */
+        .hidden { display: none !important; }
+        .badge { font-size: 11px; padding: 4px 10px; border-radius: 4px; color: white; text-transform: uppercase; font-weight: bold; }
+        .badge-admin { background: var(--admin); }
+        .badge-teacher { background: var(--danger); }
+        .badge-student { background: var(--secondary); }
+        
+        /* Forms */
+        input, textarea, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .btn-main { background: var(--success); color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        
+        #auth-error { color: var(--danger); font-size: 14px; text-align: center; margin-bottom: 10px; font-weight: 600; }
+
+        .admin-controls { border-top: 2px solid #eee; margin-top: 15px; padding-top: 15px; display: flex; justify-content: flex-end; }
+        .btn-del { background: var(--danger); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        tr:hover { background: #f9f9f9; }
+
+        .media-box img, .media-box video { width: 100%; border-radius: 8px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo" onclick="navigate('home')">EduStream PRO</div>
+    <div class="nav-links">
+        <button onclick="navigate('home')">Home</button>
+        <button onclick="navigate('library')">Library</button>
+        <button onclick="navigate('members')" id="nav-members" class="hidden">Members</button>
+        <button onclick="navigate('upload')" id="nav-upload" class="btn-cta hidden">Upload</button>
+        <button onclick="logout()" id="logout-btn" class="hidden" style="color:var(--danger)">Logout</button>
+    </div>
+</nav>
+
+<div id="sec-home">
+    <div class="hero">
+        <h1 id="welcome-text">Advance Your Learning</h1>
+        <p id="hero-subtext">A unified portal for students and educators.</p>
+        <div id="auth-actions" style="margin-top: 20px;">
+            <button onclick="navigate('auth')" style="padding: 12px 30px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer;">Get Started</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <section id="sec-auth" class="hidden">
+        <div class="card" style="max-width: 450px; margin: auto;">
+            <h2 id="auth-title" style="text-align: center;">Welcome Back</h2>
+            <div id="auth-error"></div>
+            
+            <div id="auth-form">
+                <input type="text" id="auth-u" placeholder="Username">
+                <input type="password" id="auth-p" placeholder="Password">
+                <div id="reg-only" class="hidden">
+                    <select id="auth-r">
+                        <option value="Student">Student</option>
+                        <option value="Teacher">Teacher</option>
+                        <option value="Admin">Admin (Master Access)</option>
+                    </select>
+                </div>
+                <button class="btn-main" onclick="processAuth()">Continue</button>
+                <p onclick="toggleAuthMode()" id="auth-toggle-text" style="text-align: center; cursor: pointer; color: var(--secondary); margin-top: 15px;">Need an account? Register</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="sec-upload" class="hidden">
+        <div class="card">
+            <h2>Create New Resource</h2>
+            <input type="text" id="up-topic" placeholder="Topic Title">
+            <textarea id="up-body" rows="4" placeholder="Resource description or content..."></textarea>
+            <label>Attach Media (Image/Video/PDF):</label>
+            <input type="file" id="up-file">
+            <button class="btn-main" onclick="handleUpload()">Publish to Library</button>
+        </div>
+    </section>
+
+    <section id="sec-library" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2>Study Library</h2>
+            <div id="admin-indicator" class="hidden">
+                <span class="badge badge-admin">Admin Mode Active</span>
+            </div>
+        </div>
+        <div id="library-content"></div>
+    </section>
+
+    <section id="sec-members" class="hidden">
+        <div class="card">
+            <h2>User Management</h2>
+            <table>
+                <thead>
+                    <tr><th>User</th><th>Role</th><th>Contributions</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="member-list"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+    let users = JSON.parse(localStorage.getItem('edu_users')) || [
+        { u: "admin", p: "123", r: "Admin" }
+    ];
+    let notes = JSON.parse(localStorage.getItem('edu_notes')) || [];
+    let session = JSON.parse(localStorage.getItem('edu_session')) || null;
+    let isLoginMode = true;
+
+    window.onload = () => {
+        if (session) applyLoginUI();
+        navigate('home');
+    };
+
+    function navigate(view) {
+        // SECURITY: Block non-admins from the members view
+        if (view === 'members' && (!session || session.r !== 'Admin')) {
+            alert("Access Denied: Admins Only");
+            view = 'home';
+        }
+
+        document.querySelectorAll('section, #sec-home').forEach(s => s.classList.add('hidden'));
+        const target = document.getElementById(view === 'home' ? 'sec-home' : `sec-${view}`);
+        if(target) target.classList.remove('hidden');
+        
+        if(view === 'library') renderLibrary();
+        if(view === 'members') renderMembers();
+        document.getElementById('auth-error').innerText = "";
+    }
+
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        document.getElementById('auth-title').innerText = isLoginMode ? "Welcome Back" : "Create Account";
+        document.getElementById('reg-only').classList.toggle('hidden', isLoginMode);
+        document.getElementById('auth-toggle-text').innerText = isLoginMode ? "Need an account? Register" : "Already have an account? Login";
+        document.getElementById('auth-error').innerText = ""; 
+    }
+
+    function processAuth() {
+        const u = document.getElementById('auth-u').value.trim();
+        const p = document.getElementById('auth-p').value.trim();
+        const r = document.getElementById('auth-r').value;
+        const errorDiv = document.getElementById('auth-error');
+
+        if (!u || !p) {
+            errorDiv.innerText = "Please fill in all fields.";
+            return;
+        }
+
+        if (isLoginMode) {
+            const user = users.find(x => x.u === u);
+            if (!user) {
+                errorDiv.innerText = "Error: Username not found.";
+            } else if (user.p !== p) {
+                errorDiv.innerText = "Error: Incorrect password.";
+            } else {
+                session = user;
+                localStorage.setItem('edu_session', JSON.stringify(session));
+                applyLoginUI();
+                navigate('home');
+            }
+        } else {
+            if (users.find(x => x.u === u)) {
+                errorDiv.innerText = "Username already exists!";
+                return;
+            }
+            users.push({ u, p, r });
+            localStorage.setItem('edu_users', JSON.stringify(users));
+            alert("Success! Now please login.");
+            toggleAuthMode();
+        }
+    }
+
+    function applyLoginUI() {
+        document.getElementById('welcome-text').innerText = `Hello, ${session.u}`;
+        document.getElementById('hero-subtext').innerText = `Role: ${session.r} Account`;
+        document.getElementById('auth-actions').classList.add('hidden');
+        document.getElementById('logout-btn').classList.remove('hidden');
+        document.getElementById('nav-upload').classList.remove('hidden');
+        
+        // Show Members tab ONLY if Admin
+        if(session.r === 'Admin') {
+            document.getElementById('admin-indicator').classList.remove('hidden');
+            document.getElementById('nav-members').classList.remove('hidden');
+        } else {
+            document.getElementById('nav-members').classList.add('hidden');
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('edu_session');
+        location.reload();
+    }
+
+    async function handleUpload() {
+        const topic = document.getElementById('up-topic').value;
+        const body = document.getElementById('up-body').value;
+        const fileInput = document.getElementById('up-file');
+        if(!topic) return alert("Title required");
+        let fileData = null, fileType = null;
+        if (fileInput.files[0]) {
+            fileType = fileInput.files[0].type;
+            fileData = await new Promise(res => {
+                const reader = new FileReader();
+                reader.readAsDataURL(fileInput.files[0]);
+                reader.onload = () => res(reader.result);
+            });
+        }
+        notes.push({ id: Date.now(), topic, body, file: fileData, type: fileType, author: session.u, role: session.r });
+        localStorage.setItem('edu_notes', JSON.stringify(notes));
+        alert("Published!");
+        navigate('library');
+    }
+
+    function renderLibrary() {
+        const container = document.getElementById('library-content');
+        container.innerHTML = notes.length ? "" : "<p>No resources yet.</p>";
+        notes.slice().reverse().forEach(n => {
+            const isAdmin = session && session.r === 'Admin';
+            const isOwner = session && session.u === n.author;
+            let mediaHtml = "";
+            if(n.file) {
+                if(n.type.includes('image')) mediaHtml = `<div class="media-box"><img src="${n.file}"></div>`;
+                else if(n.type.includes('video')) mediaHtml = `<div class="media-box"><video controls src="${n.file}"></video></div>`;
+                else mediaHtml = `<a href="${n.file}" download style="display:block; margin-top:10px; color:var(--secondary)">📄 Download Document</a>`;
+            }
+            container.innerHTML += `
+                <div class="card">
+                    <span class="badge badge-${n.role.toLowerCase()}">${n.role}</span>
+                    <h3>${n.topic}</h3>
+                    <p>${n.body}</p>
+                    ${mediaHtml}
+                    <div style="margin-top:15px; font-size: 0.8em; color: #666;">Uploaded by: ${n.author}</div>
+                    ${(isAdmin || isOwner) ? `<div class="admin-controls"><button class="btn-del" onclick="deleteNote(${n.id})">Delete Post</button></div>` : ''}
+                </div>`;
+        });
+    }
+
+    function renderMembers() {
+        const list = document.getElementById('member-list');
+        list.innerHTML = "";
+        users.forEach(u => {
+            const count = notes.filter(n => n.author === u.u).length;
+            const canManage = session && session.r === 'Admin' && u.r !== 'Admin';
+            list.innerHTML += `
+                <tr>
+                    <td><strong>${u.u}</strong></td>
+                    <td><span class="badge badge-${u.r.toLowerCase()}">${u.r}</span></td>
+                    <td>${count} Posts</td>
+                    <td>${canManage ? `<button class="btn-del" onclick="deleteUser('${u.u}')">Ban User</button>` : 'System'}</td>
+                </tr>`;
+        });
+    }
+
+    function deleteNote(id) {
+        if(confirm("Permanently delete?")) {
+            notes = notes.filter(n => n.id !== id);
+            localStorage.setItem('edu_notes', JSON.stringify(notes));
+            renderLibrary();
+        }
+    }
+
+    function deleteUser(username) {
+        if(confirm(`Ban ${username}?`)) {
+            users = users.filter(u => u.u !== username);
+            notes = notes.filter(n => n.author !== username);
+            localStorage.setItem('edu_users', JSON.stringify(users));
+            localStorage.setItem('edu_notes', JSON.stringify(notes));
+            renderMembers();
+        }
+    }
+</script>
+</body>
+</html>
